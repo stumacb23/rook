@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rook — The Case of the Heron in the Aviary</title>
+<style>
+  :root {
+    --ink: #173e2d;
+    --cream: #faebcb;
+    --rust: #a23f20;
+    --line: #173e2d3b;
+    --card: #fff7e648;
+    --slot: #fff6e3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--ink);
+    background: var(--cream) url("paper.webp") repeat;
+    background-size: 60px;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  a { color: inherit; text-underline-offset: 4px; }
+  a:focus-visible, button:focus-visible, [role="button"]:focus-visible {
+    outline: 3px solid var(--rust); outline-offset: 3px;
+  }
+  .page { max-width: 1000px; margin: 0 auto; padding: 0 34px 70px; }
+  .article { max-width: 780px; margin: 0 auto; }
+
+  /* masthead */
+  .masthead {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; padding: 26px 0 20px; border-bottom: 1px solid var(--line);
+  }
+  .brand { font-size: 31px; font-weight: 700; letter-spacing: -1.2px; text-decoration: none; }
+  .brand span { color: var(--rust); }
+  .mast-note { font: 600 11px/1.4 Arial, sans-serif; letter-spacing: 2px; text-transform: uppercase; }
+
+  .eyebrow {
+    font: 700 11px/1.5 Arial, sans-serif; letter-spacing: 2px; text-transform: uppercase;
+    margin: 34px 0 0; color: var(--rust);
+  }
+  h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.08; letter-spacing: -1.5px; font-weight: 400; margin: 10px 0 14px; }
+  .standfirst { font-size: 18px; line-height: 1.6; margin: 0 0 22px; max-width: 62ch; }
+  .standfirst b { font-weight: 400; border-bottom: 2px solid var(--rust); }
+
+  /* week strip */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; list-style: none; padding: 0; margin: 0 0 8px; }
+  .week li {
+    border: 1px solid var(--line); border-radius: 4px; background: var(--card);
+    text-align: center; padding: 9px 2px 8px;
+  }
+  .week .d { display: block; font: 700 10px/1 Arial, sans-serif; letter-spacing: 1.4px; text-transform: uppercase; color: #5c6f63; }
+  .week .m { display: block; font-size: 15px; margin-top: 6px; }
+  .week li.today { border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--rust); }
+  .week li.done { background: #f2e3c2; }
+  .week .ok { color: var(--ink); }
+  .week .no { color: var(--rust); }
+  .week-note { font: 13px/1.5 Arial, sans-serif; margin: 0 0 30px; color: #40574a; }
+
+  /* cards */
+  .card {
+    border: 1px solid var(--ink); border-radius: 4px; background: var(--card);
+    padding: 22px 26px 26px; margin: 0 0 18px;
+  }
+  .card h2 { font-size: 26px; font-weight: 400; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.4px; }
+  .card .sub { font: italic 15px/1.5 Georgia, serif; margin: 0 0 16px; color: #40574a; }
+  .label { font: 700 10px/1.4 Arial, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: #5c6f63; margin: 0 0 10px; }
+
+  /* clues */
+  .clue { display: flex; gap: 16px; padding: 12px 0; border-top: 1px dotted var(--line); }
+  .clue:first-of-type { border-top: 0; padding-top: 0; }
+  .clue .day { flex: none; width: 42px; font: 700 10px/1.6 Arial, sans-serif; letter-spacing: 1.4px; text-transform: uppercase; color: #5c6f63; padding-top: 2px; }
+  .clue p { margin: 0; font-size: 16.5px; }
+  .clue.fresh .day { color: var(--rust); }
+  .clue.fresh p { font-weight: 400; }
+
+  /* suspect grid */
+  .suspects { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .pick {
+    display: block; width: 100%; padding: 0; margin: 0; text-align: left; cursor: pointer;
+    background: var(--slot); border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+    font: inherit; color: inherit;
+  }
+  .pick img { display: block; width: 100%; height: auto; aspect-ratio: 1/1; object-fit: cover; }
+  .ph {
+    aspect-ratio: 1/1; display: grid; place-items: center; text-align: center; padding: 10px;
+    background: repeating-linear-gradient(45deg, #f4e6c8, #f4e6c8 8px, #efdfbc 8px, #efdfbc 16px);
+    color: #6b7f72; font: 700 9px/1.4 Arial, sans-serif; letter-spacing: 1.4px; text-transform: uppercase;
+  }
+  .pick .cap { padding: 7px 8px 9px; }
+  .pick .nm { display: block; font-size: 14px; line-height: 1.25; }
+  .pick .rl { display: block; font: italic 12px/1.3 Georgia, serif; color: #4d6255; margin-top: 2px; }
+  .pick:hover { border-color: var(--ink); }
+  .pick[aria-pressed="true"] { border-color: var(--rust); box-shadow: 0 0 0 2px var(--rust); }
+  .pick[aria-pressed="true"] .cap { background: #f6e4c9; }
+
+  /* map */
+  .map-wrap { border: 1px solid var(--line); border-radius: 4px; background: #f7ecd3; padding: 6px; }
+  svg.map { display: block; width: 100%; height: auto; }
+  .map .room { cursor: pointer; }
+  .map .room rect { fill: #fdf6e4; stroke: var(--ink); stroke-width: 1.4; }
+  .map .room:hover rect { fill: #f6e4c9; }
+  .map .room[aria-pressed="true"] rect { fill: #f4ddbe; stroke: var(--rust); stroke-width: 2.6; }
+  .map .rname { font: 700 10px Arial, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; fill: var(--ink); pointer-events: none; }
+  .map .rnote { font: italic 9px Georgia, serif; fill: #4d6255; pointer-events: none; }
+  .map .deco { fill: none; stroke: #173e2d59; stroke-width: 1.2; }
+  .map .deco-fill { fill: #e7dcc0; stroke: #173e2d59; stroke-width: 1.2; }
+  .map .trees { fill: #dfe7d3; stroke: #173e2d59; stroke-width: 1.2; }
+  .map .chooser { fill: none; stroke: var(--rust); stroke-width: 2.6; pointer-events: none; }
+  .map .caption { font: 700 10px Arial, sans-serif; letter-spacing: 2px; text-transform: uppercase; fill: #5c6f63; }
+
+  /* weapons */
+  .weapons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 700px) { .weapons { grid-template-columns: repeat(3, 1fr); } }
+
+  /* accusation */
+  .accuse { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
+  .slots { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .slot {
+    width: 78px; height: 78px; border: 1px dashed var(--line); border-radius: 4px;
+    background: var(--slot); display: flex; align-items: center; justify-content: center;
+    font: 10px/1.2 Arial, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #7a8b7f;
+    text-align: center; padding: 4px; overflow: hidden; position: relative;
+  }
+  .slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+  .slot.filled { border-style: solid; border-color: var(--ink); }
+  .slot .tag { position: absolute; bottom: 0; left: 0; right: 0; background: #173e2dcc; color: #fff6e3; font: 8px/1.6 Arial, sans-serif; letter-spacing: 1px; }
+  .join { font-size: 22px; color: #6b7f72; }
+
+  .btn {
+    font: 400 17px/1.2 Georgia, serif; cursor: pointer; border: 1px solid var(--ink); border-radius: 3px;
+    background: var(--ink); color: #fff6e3; padding: 15px 22px; min-height: 52px;
+  }
+  .btn:hover { filter: brightness(1.15); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: #f2e3c2; filter: none; }
+  .btn.wide { width: 100%; }
+  .fineprint { font: 13px/1.55 Arial, sans-serif; color: #40574a; margin: 12px 0 0; }
+
+  .result { font-size: 17px; margin: 0 0 12px; }
+  .result b { font-weight: 700; color: var(--rust); }
+  .result.good b { color: var(--ink); }
+
+  .log-row { display: flex; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px dotted var(--line); font-size: 15.5px; }
+  .log-row:first-child { border-top: 0; }
+  .log-row .day { flex: none; width: 42px; font: 700 10px/1.6 Arial, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: #5c6f63; }
+  .log-row .hits { margin-left: auto; flex: none; font: 700 12px/1 Arial, sans-serif; color: var(--rust); }
+
+  /* reveal */
+  .reveal { border-color: var(--rust); }
+  .reveal h2 { color: var(--rust); }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0 0 18px; }
+  .trio figure { margin: 0; }
+  .trio img { display: block; width: 100%; aspect-ratio: 1/1; object-fit: cover; border: 1px solid var(--ink); border-radius: 4px; }
+  .trio .map-mini { border: 1px solid var(--ink); border-radius: 4px; background: #f7ecd3; aspect-ratio: 1/1; display: grid; place-items: center; overflow: hidden; }
+  .trio .map-mini svg { display: block; width: 100%; height: auto; }
+  .trio .k { display: block; font: 700 10px/1.4 Arial, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: #5c6f63; margin: 8px 0 2px; }
+  .trio .v { display: block; font-size: 16px; line-height: 1.3; }
+  .story { margin: 0; font-size: 17px; }
+  .score { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; font: 15px/1.6 Georgia, serif; }
+  .score .big { font-size: 26px; letter-spacing: -.5px; }
+
+  .controls { margin: 4px 0 0; display: grid; gap: 10px; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 18px 0 0; font: 12px/1.6 Arial, sans-serif; color: #40574a; }
+
+  @media (max-width: 860px) {
+    .page { padding: 0 22px 60px; }
+    .suspects { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .accuse { grid-template-columns: 1fr; }
+    .btn { width: 100%; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 0 16px 50px; }
+    .brand { font-size: 25px; }
+    .suspects { grid-template-columns: repeat(2, 1fr); }
+    .weapons { grid-template-columns: repeat(2, 1fr); }
+    .card { padding: 18px 16px 20px; }
+    .slot { width: 70px; height: 70px; }
+    .trio { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .trio .v { font-size: 13px; }
+    .share-text { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <a class="brand" href="#">Rook<span>.</span></a>
+    <span class="mast-note">A murder to solve, one week at a time</span>
+  </div>
+
+  <div class="article">
+    <p class="eyebrow">Case one &middot; a weekly mystery</p>
+    <h1>The Case of the Heron in the Aviary</h1>
+    <p class="standfirst">
+      Lord Peregrine Hawk gave supper for twelve on Sunday night. By Monday morning he was dead
+      on the east lawn, and every guest was still in the house. One of them did it, with something,
+      somewhere on the estate. You have <b>one guess a day</b> and <b>a new clue every morning</b>.
+      On Sunday, the answer.
+    </p>
+
+    <ol class="week" id="week"></ol>
+    <p class="week-note" id="weekNote"></p>
+
+    <section class="card">
+      <h2>Clues so far</h2>
+      <p class="sub">Each clue is true. Together they leave one answer.</p>
+      <div id="clues"></div>
+    </section>
+
+    <section class="card">
+      <h2>Who did it?</h2>
+      <p class="sub">Twelve guests. Pick the one you suspect.</p>
+      <div class="suspects" id="suspects"></div>
+    </section>
+
+    <section class="card">
+      <h2>Where?</h2>
+      <p class="sub">Heronry House and its grounds. Tap a room.</p>
+      <div class="map-wrap"><svg class="map" id="map" viewBox="0 0 760 430" role="group" aria-label="Map of Heronry House"></svg></div>
+    </section>
+
+    <section class="card">
+      <h2>With what?</h2>
+      <p class="sub">Ten things could have struck the blow.</p>
+      <div class="weapons" id="weapons"></div>
+    </section>
+
+    <section class="card" id="accuseCard">
+      <h2>Your accusation</h2>
+      <div id="accuseBody"></div>
+    </section>
+
+    <section class="card" id="logCard" hidden>
+      <h2>Your week</h2>
+      <div id="log"></div>
+    </section>
+
+    <section class="card reveal" id="revealCard" hidden>
+      <h2 id="revealTitle">The answer</h2>
+      <div class="trio" id="trio"></div>
+      <p class="story" id="story"></p>
+      <div id="revealScore"></div>
+    </section>
+
+    <div class="controls" id="controls"></div>
+
+    <footer>
+      Rook is a prototype. In the real game a clue arrives at midnight, UK time.
+    </footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CASE = {
+    answer: { who: "jackdaw", where: "aviary", what: "heron" },
+    suspects: [
+      { id: "rook",     name: "Ambrose Rook",     note: "the estate steward",     img: "assets/suspects/rook.jpg" },
+      { id: "wren",     name: "Prudence Wren",    note: "the housekeeper",        img: "assets/suspects/wren.jpg" },
+      { id: "jackdaw",  name: "Corbin Jackdaw",   note: "the clockmaker",         img: "assets/suspects/jackdaw.jpg" },
+      { id: "magpie",   name: "Nell Magpie",      note: "a guest with quick hands", img: "assets/suspects/magpie.jpg" },
+      { id: "heron",    name: "Dr Elias Heron",   note: "the family physician",   img: "assets/suspects/heron.jpg" },
+      { id: "gull",     name: "Capt. Silas Gull", note: "retired, and loud with it", img: "assets/suspects/gull.jpg" },
+      { id: "owl",      name: "Lady Ottoline Owl", note: "a retired judge",       img: "assets/suspects/owl.jpg" },
+      { id: "sparrow",  name: "Pip Sparrow",      note: "the under-gardener",     img: "assets/suspects/sparrow.jpg" },
+      { id: "swift",    name: "Vera Swift",       note: "a visiting aviator",     img: "assets/suspects/swift.jpg" },
+      { id: "starling", name: "Rev. Martin Starling", note: "the vicar",          img: "assets/suspects/starling.jpg" },
+      { id: "crane",    name: "Odile Crane",      note: "a fortune teller",       img: "assets/suspects/crane.jpg" },
+      { id: "bittern",  name: "Fenwick Bittern",  note: "the butler",             img: "assets/suspects/bittern.jpg" }
+    ],
+    rooms: [
+      { id: "library",  name: "the Library",       note: "west wing",            x: 24,  y: 24,  w: 138, h: 132 },
+      { id: "cellar",   name: "the Cellar",        note: "below stairs",         x: 162, y: 24,  w: 126, h: 132, hatch: true },
+      { id: "study",    name: "the Study",         note: "first floor",          x: 288, y: 24,  w: 142, h: 132 },
+      { id: "gallery",  name: "the Long Gallery",  note: "west wing",            x: 24,  y: 156, w: 200, h: 132 },
+      { id: "kitchen",  name: "the Kitchen",       note: "north of the hall",    x: 224, y: 156, w: 206, h: 132 },
+      { id: "orangery", name: "the Orangery",      note: "east wing, glass",     x: 440, y: 76,  w: 108, h: 92, glass: true, fs: 9 },
+      { id: "aviary",   name: "the Aviary",        note: "east lawn",            x: 470, y: 250, w: 118, h: 96, wire: true },
+      { id: "boathouse",name: "the Boathouse",     note: "by the lake",          x: 612, y: 252, w: 116, h: 92 }
+    ],
+    weapons: [
+      { id: "fork",     name: "the garden fork",  note: "steel, sharp",        img: "assets/weapons/fork.jpg" },
+      { id: "pipe",     name: "the lead pipe",    note: "heavy",               img: "assets/weapons/pipe.jpg" },
+      { id: "seedcake", name: "the seedcake",     note: "from the kitchen",    img: "assets/weapons/seedcake.jpg" },
+      { id: "bellrope", name: "the bell rope",    note: "from the tower",      img: "assets/weapons/bellrope.jpg" },
+      { id: "heron",    name: "the stone heron",  note: "from the lawn",       img: "assets/weapons/heron.jpg" },
+      { id: "boathook", name: "the boathook",     note: "from the lake",       img: "assets/weapons/boathook.jpg" },
+      { id: "candle",   name: "the candlestick",  note: "from the hall",       img: "assets/weapons/candlestick.jpg" },
+      { id: "paperknife", name: "the paper knife", note: "from the study",     img: "assets/weapons/paperknife.jpg" },
+      { id: "secateurs", name: "the secateurs",   note: "from the potting shed", img: "assets/weapons/secateurs.jpg" },
+      { id: "paperweight", name: "the paperweight", note: "glass, from the study", img: "assets/weapons/paperweight.jpg" }
+    ],
+    clues: [
+      { day: "Mon", text: "The housekeeper is certain of one thing: nobody went down to the cellars. Whoever did this stayed on the floors above." },
+      { day: "Tue", text: "Dr Heron examined the wound. Whatever struck the blow, he says, was not made of metal." },
+      { day: "Wed", text: "A single black feather was found on the sill. The killer is a corvid: a rook, a magpie or a jackdaw." },
+      { day: "Thu", text: "The Orangery door was bolted from the inside, and the house was locked. Whoever did it was out of doors when the blow fell." },
+      { day: "Fri", text: "The weapon was heavy in the hand, and cold as a tombstone. Dr Heron is quite sure that it was stone." },
+      { day: "Sat", text: "The under-gardener looked up just once. He saw the smallest of the corvids slip out through a gap in the aviary wire." }
+    ],
+    story: "Corbin Jackdaw, the clockmaker, lifted the stone heron from the east lawn and struck his host with it beside the aviary. The smallest corvid went out through a gap in the wire. The black feather on the sill was his, and the stone bird is under a tarpaulin in the boathouse."
+  };
+
+  // True facts, used only to keep the case honest. Not shown to the player.
+  var METAL = { fork: 1, pipe: 1, boathook: 1, candle: 1, paperknife: 1, secateurs: 1 };
+  var HEAVY = { pipe: 1, heron: 1, candle: 1, paperweight: 1 };
+  var STONE = { heron: 1 };
+  var CORVID = { rook: 1, magpie: 1, jackdaw: 1 };
+  var SMALLEST_CORVID = { jackdaw: 1 };
+  var OUTDOORS = { aviary: 1, boathouse: 1 };
+
+  var DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  var SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  var BASE = [100, 70, 50, 35, 25, 20];
+  var EARLY_BONUS = 5;
+  var KEY = "rook-visual-1";
+
+  var state = load();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && typeof s.day === "number" && Array.isArray(s.guesses)) {
+          if (!s.pick) s.pick = { who: null, where: null, what: null };
+          return s;
+        }
+      }
+    } catch (e) {}
+    return { day: 0, guesses: [], solvedOn: null, pick: { who: null, where: null, what: null } };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function nameOf(list, id) { var x = byId(list, id); return x ? x.name : id; }
+  function guessFor(day) { for (var i = 0; i < state.guesses.length; i++) if (state.guesses[i].day === day) return state.guesses[i]; return null; }
+  function wrongGuesses() { var n = 0; for (var i = 0; i < state.guesses.length; i++) if (state.guesses[i].hits < 3) n++; return n; }
+  function earlyBonus() {
+    if (state.solvedOn === null) return 0;
+    for (var i = 0; i < state.guesses.length; i++) {
+      var g = state.guesses[i];
+      if (g.day < state.solvedOn && g.hits >= 1) return EARLY_BONUS;
+    }
+    return 0;
+  }
+  function points() {
+    if (state.solvedOn === null) return 0;
+    return BASE[state.solvedOn] + earlyBonus();
+  }
+  function revealed() { return state.solvedOn !== null || state.day >= 6; }
+  function cluesShown() { return revealed() ? 6 : Math.min(state.day + 1, 6); }
+  function canGuess() { return !revealed() && !guessFor(state.day); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ---------- week strip ---------- */
+  function renderWeek() {
+    var html = "";
+    for (var i = 0; i < 7; i++) {
+      var cls = "", mark = "&middot;", g = guessFor(i);
+      if (i >= 6) {
+        if (revealed()) { cls = "done"; mark = "&#9733;"; }
+      } else if (g) {
+        cls = "done";
+        mark = g.hits === 3 ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>';
+      } else if (i < state.day) {
+        cls = "done"; mark = "&ndash;";
+      }
+      if (i === state.day && !revealed()) cls += " today";
+      html += '<li class="' + cls.trim() + '"><span class="d">' + SHORT[i] + '</span><span class="m">' + mark + "</span></li>";
+    }
+    document.getElementById("week").innerHTML = html;
+
+    var note = document.getElementById("weekNote"), n = cluesShown();
+    if (state.solvedOn !== null) note.textContent = "Case closed on " + DAYS[state.solvedOn] + ".";
+    else if (state.day >= 6) note.textContent = "The week is over. The answer is below.";
+    else note.textContent = "It is " + DAYS[state.day] + ". " + n + " clue" + (n === 1 ? "" : "s") + " in. " + (6 - state.day) + " guess" + (state.day === 5 ? "" : "es") + " left this week.";
+  }
+
+  /* ---------- clues ---------- */
+  function renderClues() {
+    var n = cluesShown(), html = "";
+    for (var i = 0; i < n; i++) {
+      var fresh = (i === state.day && !revealed()) ? " fresh" : "";
+      html += '<div class="clue' + fresh + '"><span class="day">' + CASE.clues[i].day + "</span><p>" + esc(CASE.clues[i].text) + "</p></div>";
+    }
+    document.getElementById("clues").innerHTML = html;
+  }
+
+  /* ---------- suspect picker ---------- */
+  function renderSuspects() {
+    var html = "";
+    for (var i = 0; i < CASE.suspects.length; i++) {
+      var s = CASE.suspects[i], on = state.pick.who === s.id;
+      html += '<button class="pick" type="button" data-who="' + s.id + '" aria-pressed="' + on + '"' + (canGuess() ? "" : " disabled") + ">" +
+              '<img src="' + s.img + '" alt="' + esc(s.name) + ', ' + esc(s.note) + '" loading="lazy">' +
+              '<span class="cap"><span class="nm">' + esc(s.name) + '</span><span class="rl">' + esc(s.note) + "</span></span></button>";
+    }
+    document.getElementById("suspects").innerHTML = html;
+  }
+
+  /* ---------- map ---------- */
+  function renderMap() {
+    var svg = document.getElementById("map");
+    svg.innerHTML = buildMap(state.pick.where, "m");
+
+    var rooms = svg.querySelectorAll(".room");
+    for (var k = 0; k < rooms.length; k++) {
+      rooms[k].addEventListener("click", onRoomClick);
+      rooms[k].addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onRoomClick.call(this, ev); }
+      });
+    }
+  }
+
+  function buildMap(selected, sfx, inert) {
+    var out = "", hatchId = "hatch-" + (sfx || "m");
+    var attrs = inert ? "" : ' role="button" tabindex="0"';
+
+    out += "<defs>";
+    out += '<pattern id="' + hatchId + '" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">' +
+           '<line x1="0" y1="0" x2="0" y2="7" stroke="#173e2d3b" stroke-width="1.4"/></pattern>';
+    out += "</defs>";
+
+    // grounds
+    out += '<ellipse class="deco-fill" cx="648" cy="198" rx="104" ry="62"/>';
+    out += '<ellipse class="deco" cx="648" cy="198" rx="78" ry="42"/>';
+    out += '<path class="deco" d="M470 60 q40 -30 84 -6 q46 24 30 62"/>';
+    out += '<circle class="trees" cx="566" cy="118" r="15"/><circle class="trees" cx="598" cy="96" r="11"/><circle class="trees" cx="536" cy="86" r="9"/>';
+    out += '<path class="deco" d="M300 300 q60 40 150 44 q100 4 170 -20"/>';
+    out += '<text class="caption" x="648" y="204" text-anchor="middle">the lake</text>';
+    out += '<text class="caption" x="24" y="316" text-anchor="start">heronry house &amp; grounds</text>';
+    out += '<rect x="18" y="18" width="418" height="276" rx="2" fill="none" stroke="#173e2d" stroke-width="2.4" pointer-events="none"/>';
+
+    // rooms
+    for (var i = 0; i < CASE.rooms.length; i++) {
+      var r = CASE.rooms[i], on = selected === r.id;
+      var extra = r.hatch ? '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="url(#' + hatchId + ')" pointer-events="none"/>' : "";
+      var frame;
+      if (r.glass) {
+        frame = '<rect x="' + (r.x + 4) + '" y="' + (r.y + 4) + '" width="' + (r.w - 8) + '" height="' + (r.h - 8) + '" fill="none" stroke="#173e2d" stroke-width="1" pointer-events="none"/>';
+      } else if (r.wire) {
+        frame = '<rect x="' + (r.x + 5) + '" y="' + (r.y + 5) + '" width="' + (r.w - 10) + '" height="' + (r.h - 10) + '" fill="none" stroke="#173e2d" stroke-width="1" stroke-dasharray="4 4" pointer-events="none"/>';
+      } else { frame = ""; }
+
+      out += '<g class="room"' + attrs + ' data-where="' + r.id + '" aria-pressed="' + on + '" aria-label="' + esc(r.name) + '">' +
+             '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="3"/>' +
+             frame + extra +
+             '<text class="rname" x="' + (r.x + r.w / 2) + '" y="' + (r.y + r.h / 2 - 2) + '" text-anchor="middle" style="font-size:' + (r.fs || 10) + 'px">' + esc(r.name) + "</text>" +
+             '<text class="rnote" x="' + (r.x + r.w / 2) + '" y="' + (r.y + r.h / 2 + 13) + '" text-anchor="middle">' + esc(r.note) + "</text>" +
+             "</g>";
+    }
+    return out;
+  }
+
+  function onRoomClick(ev) {
+    if (!canGuess()) return;
+    var host = ev.currentTarget || ev.target.closest(".room");
+    state.pick.where = host.getAttribute("data-where");
+    save(); render();
+  }
+
+  /* ---------- weapons ---------- */
+  function renderWeapons() {
+    var html = "";
+    for (var i = 0; i < CASE.weapons.length; i++) {
+      var w = CASE.weapons[i], on = state.pick.what === w.id;
+      html += '<button class="pick" type="button" data-what="' + w.id + '" aria-pressed="' + on + '"' + (canGuess() ? "" : " disabled") + ">" +
+              '<img src="' + w.img + '" alt="' + esc(w.name) + ', ' + esc(w.note) + '" loading="lazy" onerror="plateMissing(this)">' +
+              '<span class="cap"><span class="nm">' + esc(w.name) + '</span><span class="rl">' + esc(w.note) + "</span></span></button>";
+    }
+    document.getElementById("weapons").innerHTML = html;
+  }
+
+  /* ---------- accuse ---------- */
+  function slotHTML(kind, id, list) {
+    if (!id) return '<div class="slot">' + (kind === "who" ? "Who" : kind === "where" ? "Where" : "With what") + "</div>";
+    var item = byId(list, id);
+    var img = item.img ? '<img src="' + item.img + '" alt="">' : "";
+    var tag = item.img ? '<span class="tag">' + esc(kind === "who" ? "WHO" : kind === "where" ? "WHERE" : "HOW") + "</span>" : "";
+    return '<div class="slot filled" title="' + esc(item.name) + '">' + img + tag + "</div>";
+  }
+
+  function renderAccuse() {
+    var card = document.getElementById("accuseCard");
+    if (revealed()) { card.hidden = true; return; }
+    card.hidden = false;
+
+    var body = document.getElementById("accuseBody");
+    var today = guessFor(state.day);
+
+    if (today) {
+      var line = today.hits === 0
+        ? "None of your three was right. I will not say which is which."
+        : "You named <b>" + today.hits + " of your 3</b> correctly. I will not say which.";
+      body.innerHTML = '<p class="result' + (today.hits === 3 ? " good" : "") + '">' + line + "</p>" +
+        '<p class="fineprint">Your guess was ' + esc(nameOf(CASE.suspects, today.who)) + ", in " +
+        esc(nameOf(CASE.rooms, today.where)) + ", with " + esc(nameOf(CASE.weapons, today.what)) + "." +
+        " A new clue arrives tomorrow.</p>";
+      return;
+    }
+
+    var ready = state.pick.who && state.pick.where && state.pick.what;
+    body.innerHTML =
+      '<div class="slots">' +
+        slotHTML("who", state.pick.who, CASE.suspects) +
+        '<span class="join">+</span>' +
+        slotHTML("where", state.pick.where, CASE.rooms) +
+        '<span class="join">+</span>' +
+        slotHTML("what", state.pick.what, CASE.weapons) +
+      "</div>" +
+      '<div style="margin-top:16px"><button class="btn wide" id="btnGuess"' + (ready ? "" : " disabled") + ">Name the killer</button></div>" +
+      '<p class="fineprint">A correct answer today is worth <b>' + BASE[state.day] + " points</b>. " +
+      "A part right on an earlier day adds " + EARLY_BONUS + ". No penalty for a wrong guess.</p>";
+
+    document.getElementById("btnGuess").addEventListener("click", submitGuess);
+  }
+
+  function submitGuess() {
+    var hits = 0;
+    if (state.pick.who === CASE.answer.who) hits++;
+    if (state.pick.where === CASE.answer.where) hits++;
+    if (state.pick.what === CASE.answer.what) hits++;
+    state.guesses.push({ day: state.day, who: state.pick.who, where: state.pick.where, what: state.pick.what, hits: hits });
+    if (hits === 3) state.solvedOn = state.day;
+    save(); render();
+    if (hits === 3) document.getElementById("revealCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------- log ---------- */
+  function renderLog() {
+    var card = document.getElementById("logCard");
+    if (!state.guesses.length) { card.hidden = true; return; }
+    card.hidden = false;
+    var html = "";
+    for (var i = 0; i < state.guesses.length; i++) {
+      var g = state.guesses[i];
+      html += '<div class="log-row"><span class="day">' + SHORT[g.day] + "</span><span>" +
+              esc(nameOf(CASE.suspects, g.who)) + ", in " + esc(nameOf(CASE.rooms, g.where)) + ", with " +
+              esc(nameOf(CASE.weapons, g.what)) + '</span><span class="hits">' + g.hits + "/3</span></div>";
+    }
+    document.getElementById("log").innerHTML = html;
+  }
+
+  /* ---------- reveal ---------- */
+  function renderReveal() {
+    var card = document.getElementById("revealCard");
+    if (!revealed()) { card.hidden = true; return; }
+    card.hidden = false;
+
+    var who = byId(CASE.suspects, CASE.answer.who), where = byId(CASE.rooms, CASE.answer.where), what = byId(CASE.weapons, CASE.answer.what);
+    document.getElementById("trio").innerHTML =
+      '<figure><img src="' + who.img + '" alt="' + esc(who.name) + '"><span class="k">Who</span><span class="v">' + esc(who.name) + "</span></figure>" +
+      '<figure><div class="map-mini"><svg class="map" viewBox="0 0 760 430" aria-hidden="true">' + buildMap(CASE.answer.where, "mini", true) + "</svg></div>" +
+      '<span class="k">Where</span><span class="v">' + esc(where.name) + "</span></figure>" +
+      '<figure><img src="' + what.img + '" alt="' + esc(what.name) + '" onerror="plateMissing(this)"><span class="k">With what</span><span class="v">' + esc(what.name) + "</span></figure>";
+
+    document.getElementById("story").textContent = CASE.story;
+
+    var score;
+    if (state.solvedOn !== null) {
+      document.getElementById("revealTitle").textContent = "Solved — " + DAYS[state.solvedOn];
+      score = '<div class="score"><span class="big">' + points() + " points</span><br>" +
+              DAYS[state.solvedOn] + ": " + BASE[state.solvedOn] + " points" +
+              (earlyBonus() ? " &middot; early bonus: +" + EARLY_BONUS : " &middot; no early bonus") +
+              " &middot; wrong guesses: " + wrongGuesses() + "</div>";
+    } else {
+      document.getElementById("revealTitle").textContent = "The answer — unsolved";
+      score = '<div class="score"><span class="big">0 points</span><br>The week ran out. The next case starts on Monday.</div>';
+    }
+    document.getElementById("revealScore").innerHTML = score;
+  }
+
+  /* ---------- controls ---------- */
+  function renderControls() {
+    var box = document.getElementById("controls"), html = "";
+    if (!revealed()) {
+      var label = state.day === 5 ? "Sunday &mdash; reveal the answer" : "Go to " + DAYS[state.day + 1];
+      html += '<button class="btn" id="btnNext">' + label + " &rarr;</button>";
+    }
+    html += '<button class="btn ghost" id="btnReset">Start the week again</button>';
+    if (!revealed()) html += '<p class="fineprint">Prototype only: the days move when you press this. In the real game each clue arrives on its own morning.</p>';
+    box.innerHTML = html;
+
+    var next = document.getElementById("btnNext");
+    if (next) next.addEventListener("click", function () {
+      state.day = Math.min(state.day + 1, 6);
+      state.pick = { who: null, where: null, what: null };
+      save(); render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.getElementById("btnReset").addEventListener("click", function () {
+      state = { day: 0, guesses: [], solvedOn: null, pick: { who: null, where: null, what: null } };
+      save(); render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  /* ---------- wire up ---------- */
+  function bindPicks() {
+    var s = document.getElementById("suspects").querySelectorAll("[data-who]");
+    for (var i = 0; i < s.length; i++) s[i].addEventListener("click", function () {
+      if (!canGuess()) return;
+      state.pick.who = this.getAttribute("data-who"); save(); render();
+    });
+    var w = document.getElementById("weapons").querySelectorAll("[data-what]");
+    for (var j = 0; j < w.length; j++) w[j].addEventListener("click", function () {
+      if (!canGuess()) return;
+      state.pick.what = this.getAttribute("data-what"); save(); render();
+    });
+  }
+
+  window.plateMissing = function (img) {
+    var d = document.createElement("div");
+    d.className = "ph";
+    d.textContent = "plate to come";
+    img.replaceWith(d);
+  };
+
+  function render() {
+    renderWeek();
+    renderClues();
+    renderSuspects();
+    renderMap();
+    renderWeapons();
+    renderAccuse();
+    renderLog();
+    renderReveal();
+    renderControls();
+    bindPicks();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
